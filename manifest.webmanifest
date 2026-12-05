@@ -1,0 +1,13 @@
+{
+  "name": "Tantrotsav 5.0",
+  "short_name": "Tantrotsav",
+  "description": "National-level tech fest by Amrita Vishwa Vidyapeetham, Chennai Campus.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07050f",
+  "theme_color": "#07050f",
+  "icons": [
+    { "src": "assets/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
