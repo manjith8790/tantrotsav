@@ -3,30 +3,44 @@ import { TIERS, pickTier } from './quality.js';
 import { createBackground } from './background.js';
 import { createSparks } from './sparks.js';
 import { createGuide } from './guide.js';
-import { createShape } from './shapes.js';
 import { createGallery } from './gallery.js';
 import { createHorizon } from './horizon.js';
+import { createRings } from './rings.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  ONE canvas, ONE renderer, ONE loop for the whole page (the single biggest
-//  mobile-performance decision: no per-section WebGL contexts).
+//  ONE canvas, ONE renderer, ONE loop — and it stays alive while you move between
+//  the separate pages (the router swaps <main>, this scene never reloads).
 //
-//  3D "set pieces" are anchored to DOM elements marked  data-gl="…". Each frame
-//  the anchor's rect is read and its group is placed/scaled over that element,
-//  so the 3D follows native scrolling and any responsive layout for free.
-//  Off-screen anchors are hidden and skipped entirely.
+//  • the backdrop (smoke + dust) and Tantu persist; Tantu glides to the next page's stage
+//  • 3D "set pieces" are anchored to DOM elements marked  data-gl="…"  (rings, gallery, horizon)
+//    and are rebuilt by rebind() each time a page is swapped in
+//  • everything is plain black / white / grey — Tantu is the only colour on screen
 // ─────────────────────────────────────────────────────────────────────────────
 
-THREE.ColorManagement.enabled = false;   // plain sRGB maths: exact brand colours, cheaper shaders
+THREE.ColorManagement.enabled = false;   // plain sRGB maths
 
-const CAM_Z = 10;
-const FOV = 50;
+const FOV = 30;                          // narrow lens: Tantu never gets stretched near the screen edges
+const HALF0 = 4.66;                      // world half-height of the view (kept constant so every piece keeps its scale)
+const CAM_Z = HALF0 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const FACTORIES = { shape: createShape, gallery: createGallery, horizon: createHorizon };
+const FACTORIES = { gallery: createGallery, horizon: createHorizon, rings: createRings };
+const GUIDE_FIT = { h: 2.78, w: 2.4, cy: 0.1 };   // Tantu + his ring fit a stage of 2.78 units tall × 2.4 wide, centred 0.1 below his origin
 
-// Debug flags (handy for testing on a real phone):  ?tier=low|mid|high   ?nogov
+// Debug flags (handy on a real phone):  ?tier=low|mid|high   ?nogov
 const params = new URLSearchParams(location.search);
 const chooseTier = () => (TIERS[params.get('tier')] ? params.get('tier') : pickTier());
+
+function disposeGroup(g) {
+  g.traverse((o) => {
+    o.geometry?.dispose?.();
+    const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+    for (const m of mats) {
+      m.map?.dispose?.();
+      if (m.uniforms) for (const k in m.uniforms) m.uniforms[k].value?.isTexture && m.uniforms[k].value.dispose();
+      m.dispose?.();
+    }
+  });
+}
 
 export function createScene({ canvas, probe, lite = false, reduced = false }) {
   let renderer;
@@ -36,7 +50,7 @@ export function createScene({ canvas, probe, lite = false, reduced = false }) {
       canvas, antialias: tn !== 'low', alpha: false, stencil: false, powerPreference: 'high-performance'
     });
   } catch (err) {
-    console.warn('[tantrotsav] WebGL unavailable — falling back to CSS background.', err);
+    console.warn('[tantrotsav] WebGL unavailable — using the plain backdrop.', err);
     return null;
   }
   if (!renderer.getContext()) return null;
@@ -50,10 +64,10 @@ export function createScene({ canvas, probe, lite = false, reduced = false }) {
   const tierName = software && !TIERS[params.get('tier')] ? 'low' : chooseTier();
   const tier = TIERS[tierName];
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-  renderer.setClearColor(0x07050f, 1);
+  renderer.setClearColor(0x0a0a0a, 1);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 60);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 80);
   camera.position.z = CAM_Z;
 
   // Shared state read by every piece
@@ -65,43 +79,25 @@ export function createScene({ canvas, probe, lite = false, reduced = false }) {
     pointer: { x: 0, y: 0, px: innerWidth / 2, py: innerHeight / 2, s: 0 },
     tilt: { x: 0, y: 0, tx: 0, ty: 0 },
     pulse: 0,
-    q: { dpr: tier.dpr, sparkFrac: 1, fx: true, oct: tier.octaves }
+    q: { dpr: tier.dpr, sparkFrac: 1, fx: true, oct: tier.octaves, bg: 1 },
+    guideScreen: { x: -999, y: -999, r: 0, ringY: 0 }
   };
 
   /* ───── layers ───── */
   const bg = createBackground(S);
-  scene.add(bg.mesh);                                   // a full-screen quad that shows the low-res aurora
+  scene.add(bg.mesh);                                   // full-screen quad showing the low-res smoke
   const sparks = createSparks(S);
   scene.add(sparks.group);
 
   /* ───── the guide: one persistent character that glides between per-page stages ───── */
-  const pages = [...document.querySelectorAll('.page')];
-  const stageOf = pages.map((p) => p.querySelector('[data-guide]'));
   const guide = createGuide(S);
   scene.add(guide.group);
-  S.pageF = 0;
-  S.guideScreen = { x: -999, y: -999, r: 0 };
   guide.on.burst = (strong) => sparks.burst(guide.group.position.x, guide.group.position.y + guide.group.scale.x * 0.4, strong !== false);
 
-  /* ───── DOM-anchored pieces ───── */
-  const anchors = [];
+  /* ───── DOM-anchored pieces (rebuilt on every page swap) ───── */
+  let anchors = [];
   const pieces = {};
-  document.querySelectorAll('[data-gl]').forEach((el) => {
-    const make = FACTORIES[el.dataset.gl];
-    if (!make) return;
-    let piece;
-    try { piece = make(S, el); } catch (err) { console.error('[tantrotsav] piece failed:', el.dataset.gl, err); return; }
-    piece.group.visible = false;
-    scene.add(piece.group);
-    const a = {
-      el, piece, group: piece.group, w: 0, h: 0, nx: 0, ny: 0, progress: 0, vis: false,
-      page: pages.indexOf(el.closest('.page')),
-      drag: { x: 0, y: 0, dxFrame: 0, down: false }
-    };
-    if (el.hasAttribute('data-drag')) bindDrag(a);
-    anchors.push(a);
-    pieces[el.dataset.gl] = pieces[el.dataset.gl] || piece;
-  });
+  let dirty = true;
 
   function bindDrag(a) {
     const el = a.el, d = a.drag;
@@ -124,8 +120,52 @@ export function createScene({ canvas, probe, lite = false, reduced = false }) {
     el.addEventListener('lostpointercapture', up);
   }
 
+  /* ───── the guide's stage (where he stands on the current page) ───── */
+  let stage = null, tgt = null;
+  const G = { x: 0, y: 0, u: 1, ox: 0, oy: 0, ou: 0, t: 1, hop: 0, shown: false };
+  const gprev = { x: 0, y: 0 };
+
+  function readStage() {
+    tgt = null;
+    if (!stage || !stage.isConnected) return;
+    const r = stage.getBoundingClientRect();
+    if (r.width < 24 || r.height < 24) return;
+    tgt = { cx: r.left + r.width / 2, cy: r.top + r.height / 2, u: Math.min(r.height / GUIDE_FIT.h, r.width / GUIDE_FIT.w) };
+  }
+
+  function rebind(opts = {}) {
+    // drop the old page's pieces
+    for (const a of anchors) { scene.remove(a.group); try { disposeGroup(a.group); } catch { /* ignore */ } }
+    anchors = [];
+    for (const k in pieces) delete pieces[k];
+    document.querySelectorAll('[data-gl]').forEach((el) => {
+      const make = FACTORIES[el.dataset.gl];
+      if (!make) return;
+      let piece;
+      try { piece = make(S, el); } catch (err) { console.error('[tantrotsav] piece failed:', el.dataset.gl, err); return; }
+      piece.group.visible = false;
+      scene.add(piece.group);
+      const a = { el, piece, group: piece.group, w: 0, h: 0, nx: 0, ny: 0, progress: 0, vis: false, drag: { x: 0, y: 0, dxFrame: 0, down: false } };
+      if (el.hasAttribute('data-drag')) bindDrag(a);
+      anchors.push(a);
+      pieces[el.dataset.gl] = piece;
+    });
+
+    // the guide: remember where he is, then let him glide to the new stage
+    const prev = G.shown ? { cx: G.x, cy: G.y, u: G.u } : null;
+    stage = document.querySelector('[data-guide]');
+    readStage();
+    if (prev && tgt) {
+      G.ox = prev.cx - tgt.cx; G.oy = prev.cy - tgt.cy; G.ou = prev.u - tgt.u;
+      G.t = 0;
+      G.hop = Math.min(tgt.u * 0.7, Math.hypot(G.ox, G.oy) * 0.25);
+      if (!S.motion || opts.instant) { G.ox = G.oy = G.ou = 0; G.t = 1; }
+    }
+    measureDoc();
+    dirty = true;
+  }
+
   /* ───── sizing ───── */
-  let dirty = true;
   function applyDpr() {
     renderer.setPixelRatio(Math.min(S.q.dpr, window.devicePixelRatio || 1));
     renderer.setSize(S.W, S.H, false);
@@ -140,18 +180,13 @@ export function createScene({ canvas, probe, lite = false, reduced = false }) {
     applyDpr();
     camera.aspect = W / H;
     camera.updateProjectionMatrix();
-    const halfH = Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * CAM_Z;
-    S.half.y = halfH; S.half.x = halfH * camera.aspect;
-    S.k = (2 * halfH) / H;           // world units per CSS pixel on the z=0 plane
+    S.half.y = HALF0; S.half.x = HALF0 * camera.aspect;
+    S.k = (2 * HALF0) / H;           // world units per CSS pixel on the z=0 plane
     bg.resize();
     measureDoc();
     dirty = true;
   }
-  let pageH = innerHeight;
-  function measureDoc() {
-    S.docMax = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    pageH = pages[0]?.offsetHeight || innerHeight;      // cached: never read layout per frame just for this
-  }
+  function measureDoc() { S.docMax = Math.max(1, document.documentElement.scrollHeight - innerHeight); }
   addEventListener('resize', () => resize(false), { passive: true });
   addEventListener('orientationchange', () => setTimeout(() => resize(true), 250), { passive: true });
   if ('ResizeObserver' in window) new ResizeObserver(measureDoc).observe(document.body);
@@ -175,17 +210,17 @@ export function createScene({ canvas, probe, lite = false, reduced = false }) {
     S.pointer.px = e.clientX; S.pointer.py = e.clientY;
     const w = toWorld(e.clientX, e.clientY);
     S.pointer.x = w.x; S.pointer.y = w.y; S.pointer.s = 1;
-    tapStart = { x: e.clientX, y: e.clientY, t: performance.now() };
+    tapStart = { x: e.clientX, y: e.clientY, t: performance.now(), ui: !!e.target.closest?.('a,button,input,textarea,dialog,[data-drag]') };
   }, { passive: true });
   addEventListener('pointerup', (e) => {
     if (!tapStart) return;
     const moved = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y);
     if (moved < 10 && performance.now() - tapStart.t < 450) {
       const g = S.guideScreen;
-      if (g.r && Math.hypot(e.clientX - g.x, e.clientY - g.y) < g.r) {      // tapped the guide → he reacts
+      if (g.r && Math.hypot(e.clientX - g.x, e.clientY - g.y) < g.r) {      // tapped Tantu → he reacts
         guide.poke();
         window.dispatchEvent(new CustomEvent('guide:poke'));
-      } else if (S.motion) {
+      } else if (S.motion && !tapStart.ui) {
         const w = toWorld(e.clientX, e.clientY);
         sparks.burst(w.x, w.y);
         S.pulse = 1;
@@ -195,8 +230,8 @@ export function createScene({ canvas, probe, lite = false, reduced = false }) {
   }, { passive: true });
   addEventListener('pointercancel', () => { tapStart = null; }, { passive: true });
 
-  /* ───── input: gyroscope (tilt parallax) ───── */
-  const gyro = { on: false, base: null, listening: false };
+  /* ───── input: gyroscope (tilt parallax). Only where no permission prompt is needed (Android / desktop). ───── */
+  const gyro = { on: false, base: null };
   function onOrient(e) {
     if (e.gamma == null || e.beta == null || !S.motion) return;
     gyro.on = true;
@@ -206,36 +241,15 @@ export function createScene({ canvas, probe, lite = false, reduced = false }) {
     S.tilt.ty = clamp((e.beta - gyro.base) / 28, -1, 1);
     dirty = true;
   }
-  function listenGyro() {
-    if (gyro.listening) return;
-    gyro.listening = true;
-    addEventListener('deviceorientation', onOrient, { passive: true });
-  }
   const needsTiltPermission =
     typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
-  if (!needsTiltPermission && matchMedia('(pointer: coarse)').matches && !reduced) listenGyro();
-
-  async function enableTilt() {
-    try {
-      if (needsTiltPermission) {
-        const r = await DeviceOrientationEvent.requestPermission();
-        if (r !== 'granted') return false;
-      }
-      listenGyro();
-      return true;
-    } catch { return false; }
-  }
+  if (!needsTiltPermission && matchMedia('(pointer: coarse)').matches && !reduced) addEventListener('deviceorientation', onOrient, { passive: true });
 
   /* ───── anchors → 3D transforms ───── */
   function syncAnchors() {
     const vh = innerHeight, m = 90;
-    // Only pieces on the current page and its neighbours are measured; the rest are skipped outright.
-    for (const a of anchors) a.near = a.page < 0 || Math.abs(S.pageF - a.page) < 1.12;
-    // read phase (all layout reads together)
-    for (const a of anchors) if (a.near) a.rect = a.el.getBoundingClientRect();
-    // write phase
-    for (const a of anchors) {
-      if (!a.near) { a.vis = false; a.group.visible = false; continue; }
+    for (const a of anchors) a.rect = a.el.getBoundingClientRect();          // all reads first…
+    for (const a of anchors) {                                               // …then all writes
       const r = a.rect;
       const vis = r.width > 0 && r.height > 0 && r.bottom > -m && r.top < vh + m && r.right > -m && r.left < S.W + m;
       a.vis = vis;
@@ -253,76 +267,69 @@ export function createScene({ canvas, probe, lite = false, reduced = false }) {
   }
 
   /* ───── guide placement ─────
-     Every page owns a [data-guide] stage. We measure each stage as if its page were exactly in view,
-     then slide the guide between stage A and stage B as the scroll position moves from page A to B,
-     adding a little hop on the way. Result: he travels with you instead of popping in and out. */
-  const rest = (i) => {
-    const st = stageOf[i]; if (!st) return null;
-    const r = st.getBoundingClientRect(), pr = pages[i].getBoundingClientRect();
-    return { cx: r.left + r.width / 2, cy: r.top - pr.top + r.height / 2, h: r.height };
-  };
-  let pgA = null, pgB = null, pgFrac = 0;
-  function readGuide() {
-    if (!pages.length) return;
-    const i0 = Math.floor(S.pageF + 1e-4), i1 = Math.min(i0 + 1, pages.length - 1);
-    pgFrac = S.pageF - i0;
-    pgA = rest(i0); pgB = pgFrac > 0.002 && i1 !== i0 ? rest(i1) : pgA;
-  }
-  const gprev = { x: 0, y: 0 };
+     Target = his stage on this page (re-measured every frame, so he scrolls perfectly with the page).
+     When a page is swapped in, the difference between where he WAS and where he should be becomes an offset that
+     eases to zero — he walks over to his new spot with a little hop instead of popping in. */
   function placeGuide(dt) {
-    if (!pgA) return;
-    const s = pgFrac * pgFrac * (3 - 2 * pgFrac);
-    const cx = pgA.cx + (pgB.cx - pgA.cx) * s, cy = pgA.cy + (pgB.cy - pgA.cy) * s, h = pgA.h + (pgB.h - pgA.h) * s;
-    const hop = S.motion ? Math.sin(Math.PI * s) * h * 0.4 : 0;
     const g = guide.group;
-    // He fills ~80% of his stage and sits a little high, leaving room for the glowing ring under his feet
-    const fy = cy - h * 0.105 - hop;
-    const gx = (cx - S.W / 2) * S.k, gy = -(fy - S.H / 2) * S.k;
+    if (!tgt) { g.visible = false; G.shown = false; return; }
+    const e = 1 - Math.exp(-dt * (S.motion ? 4.6 : 40));
+    G.ox -= G.ox * e; G.oy -= G.oy * e; G.ou -= G.ou * e;
+    G.t = Math.min(1, G.t + dt / 0.85);
+    const hop = S.motion ? Math.sin(Math.PI * G.t) * G.hop : 0;
+    const u = Math.max(8, tgt.u + G.ou);
+    const cx = tgt.cx + G.ox, cy = tgt.cy + G.oy - hop;
+    G.x = cx; G.y = cy; G.u = u; G.shown = true;
+
+    const originY = cy - GUIDE_FIT.cy * u;
+    const gx = (cx - S.W / 2) * S.k, gy = -(originY - S.H / 2) * S.k;
     g.position.set(gx, gy, 0);
-    // never wider than the screen: the glowing ring under his feet is ~2.3× his scale across
-    g.scale.setScalar(Math.min((h / 2) * 0.86, Math.min(S.W, 430) * 0.41) * S.k);
-    S.guideScreen.x = cx; S.guideScreen.y = fy; S.guideScreen.r = h * 0.4;
+    g.scale.setScalar(u * S.k);
+    const onScreen = cy + u * 1.8 > -40 && cy - u * 1.8 < innerHeight + 40;
+    g.visible = onScreen;
+    S.guideScreen.x = cx; S.guideScreen.y = cy; S.guideScreen.r = u * 1.15;
+    S.guideScreen.ringY = originY + u * 1.0;                // the glowing ring under his feet (Tantu-space y = -1)
     const vx = (gx - gprev.x) / Math.max(dt, 0.001), vy = (gy - gprev.y) / Math.max(dt, 0.001);
     gprev.x = gx; gprev.y = gy;
-    guide.update(dt, { gx, gy, vx: clamp(vx / (h * S.k), -6, 6), vy });
+    if (onScreen) guide.update(dt, { gx, gy, vx: clamp(vx / (u * S.k * 2.4), -6, 6), vy });
   }
 
-  /* ───── adaptive quality governor ───── */
+  /* ───── adaptive quality governor ───── (Tantu stays sharp: the pixel ratio never drops below 1.5) */
   const gov = { acc: 0, n: 0, slow: 0, warm: 100, refresh: 1 / 30 };
   function degrade() {
     const q = S.q;
-    if (q.dpr > 1.001) { q.dpr = Math.max(1, q.dpr - 0.25); applyDpr(); }
-    else if (q.sparkFrac > 0.5) q.sparkFrac = 0.5;
-    else if (q.fx) { q.fx = false; q.oct = 2; }
-    else if (q.dpr > 0.76) { q.dpr = 0.75; applyDpr(); }
+    if (q.sparkFrac > 0.55) q.sparkFrac = 0.5;
+    else if (q.oct > 2) q.oct = 2;
+    else if (q.bg > 0.7) { q.bg = 0.65; bg.resize(); }
+    else if (q.fx) q.fx = false;
+    else if (q.dpr > 1.5) { q.dpr = 1.5; applyDpr(); }
   }
   function govern(raw) {
     if (params.has('nogov')) return;
     if (gov.warm > 0) { gov.warm--; return; }     // ignore shader-compile hitches
-    // Learn the display's refresh interval (60 Hz ≈ 16.7 ms, 120 Hz ≈ 8.3 ms, 30 Hz battery-saver ≈ 33 ms)
-    // so a phone that is merely capped at 30 Hz isn't punished as if it were struggling.
+    // Learn the display's refresh interval so a phone that is merely capped at 30 Hz isn't punished.
     if (raw > 0.006) gov.refresh = Math.min(gov.refresh, raw);
     gov.acc += raw; gov.n++;
     if (gov.acc < 2) return;
     const avg = gov.acc / gov.n;
     gov.acc = 0; gov.n = 0;
-    const limit = Math.max(1 / 38, gov.refresh * 1.6);   // "too slow" = clearly worse than the display can do
+    const limit = Math.max(1 / 38, gov.refresh * 1.6);
     gov.slow = avg > limit ? gov.slow + 1 : 0;           // two bad windows in a row
     if (gov.slow >= 2) { gov.slow = 0; degrade(); }
   }
 
   function setLite(on) {
     S.lite = on;
-    if (on) {
-      S.q.dpr = 1; S.q.sparkFrac = 0.45; S.q.fx = false; S.q.oct = 2;
-    } else {
-      S.q.dpr = tier.dpr; S.q.sparkFrac = 1; S.q.fx = true; S.q.oct = tier.octaves;
-      gov.warm = 100; gov.slow = 0;
-    }
-    applyDpr();
+    if (on) { S.q.dpr = 1.5; S.q.sparkFrac = 0.45; S.q.fx = false; S.q.oct = 2; S.q.bg = 0.8; }
+    else { S.q.dpr = tier.dpr; S.q.sparkFrac = 1; S.q.fx = true; S.q.oct = tier.octaves; S.q.bg = 1; gov.warm = 100; gov.slow = 0; }
+    applyDpr(); bg.resize();
     dirty = true;
   }
   if (lite) setLite(true);
+
+  /* ───── page mood (which page are we on → the backdrop's tone eases toward it) ───── */
+  let pageIdx = 0, pageEase = 0;
+  const setPage = (i) => { pageIdx = i; dirty = true; };
 
   /* ───── main loop ───── */
   let lastT = 0, lastY = window.scrollY;
@@ -341,8 +348,8 @@ export function createScene({ canvas, probe, lite = false, reduced = false }) {
     lastY = y;
     S.scrollY = y;
     S.vel += ((S.motion ? clamp(v / 2600, -1, 1) : 0) - S.vel) * (1 - Math.exp(-dt * 7));
-    S.progress = clamp(y / S.docMax, 0, 1);
-    S.pageF = pages.length ? clamp(y / pageH, 0, pages.length - 1) : 0;
+    pageEase += (pageIdx - pageEase) * (1 - Math.exp(-dt * (S.motion ? 2.4 : 40)));
+    S.progress = clamp(pageEase / 4, 0, 1);
 
     // easing of input-driven values
     const e = 1 - Math.exp(-dt * 5);
@@ -351,14 +358,14 @@ export function createScene({ canvas, probe, lite = false, reduced = false }) {
     S.pointer.s = Math.max(0, S.pointer.s - dt * 0.6);
     S.pulse *= Math.exp(-dt * 3.2);
 
+    readStage();
     syncAnchors();
-    readGuide();
     bg.update();
     sparks.update();
     for (const a of anchors) if (a.vis) a.piece.update(S, a);
     placeGuide(dt);
 
-    bg.render(renderer);                              // ~40k pixels instead of ~3M — the aurora is soft, so nobody can tell
+    bg.render(renderer);                              // ~10% of the pixels — the smoke is soft, so nobody can tell
     renderer.render(scene, camera);
     dirty = false;
     if (!reduced) govern(raw);
@@ -367,9 +374,8 @@ export function createScene({ canvas, probe, lite = false, reduced = false }) {
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
 
   // compile everything up-front so the first scroll doesn't hitch
-  S.pageF = pages.length ? clamp(window.scrollY / pageH, 0, pages.length - 1) : 0;
-  syncAnchors();
-  readGuide(); guide.group.visible = true;
+  rebind({ instant: true });
+  guide.group.visible = true;
   for (const a of anchors) a.group.visible = true;
   try { renderer.compile(scene, camera); } catch { /* non-fatal */ }
   guide.group.visible = false;                      // shown by guide.enter() during the intro
@@ -380,5 +386,17 @@ export function createScene({ canvas, probe, lite = false, reduced = false }) {
   // Debug/test helper: advance the animation by n frames of `ms` each (lets a hidden/throttled tab be stepped by hand).
   const step = (n = 1, ms = 16.7) => { for (let i = 0; i < n; i++) frame(lastT * 1000 + ms); };
 
-  return { ready, setLite, enableTilt, needsTiltPermission, pieces, guide, S, step, invalidate: () => { dirty = true; } };
+  return {
+    ready, setLite, setPage, rebind, pieces, guide, S, step,
+    invalidate: () => { dirty = true; },
+    // a soft burst of dust from the middle of the screen (page-change moment)
+    whoosh() { if (S.motion) { sparks.burst(0, 0, true); S.pulse = 1; } dirty = true; },
+    enableTilt: async () => {
+      try {
+        if (needsTiltPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') return false; }
+        addEventListener('deviceorientation', onOrient, { passive: true });
+        return true;
+      } catch { return false; }
+    }
+  };
 }

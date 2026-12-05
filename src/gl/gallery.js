@@ -6,8 +6,8 @@ import { CONFIG } from '../config.js';
 //   • velocity-based bend + RGB split (the faster you swipe, the more it warps)
 //   • inertia + snap-to-card, auto-advance while idle, prev/next + keyboard API
 //   • rounded corners come from an SDF in the fragment shader (one cheap plane per card)
-// Photos: list files in src/config.js → GALLERY_IMAGES. Until then it shows
-// generated placeholder artwork drawn in the 2026 palette.
+// Photos: list image paths in src/config.js → GALLERY_IMAGES (add the key; it isn't there yet). Until then the cards
+// show generated placeholder artwork in black & white, labelled "photo coming soon".
 
 const TAU = Math.PI * 2;
 const CARD_W = 1.12, CARD_H = 1.56;
@@ -44,7 +44,7 @@ void main(){
 
 /* ───────────── placeholder artwork (canvas 2D) ───────────── */
 
-const HEX = { violet: '#7c5cff', violet2: '#9b7bff', magenta: '#ff3d9a', amber: '#ffb347', lime: '#d4ff4f' };
+const HEX = { violet: '#8c8c88', violet2: '#d9d9d5', magenta: '#a9a9a5', amber: '#c4c4bf', lime: '#ffffff' };
 const PAIRS = [
   ['violet2', 'magenta'], ['magenta', 'amber'], ['amber', 'lime'], ['violet2', 'lime'], ['magenta', 'violet2'],
   ['amber', 'magenta'], ['lime', 'violet2'], ['violet2', 'amber'], ['magenta', 'lime']
@@ -139,26 +139,27 @@ const MOTIFS = [
 ];
 
 // Legibility gradient + small labels, drawn over both placeholder art and real photos
-function drawLabels(c, w, h, i, n, c2) {
-  const fade = c.createLinearGradient(0, h * .6, 0, h); fade.addColorStop(0, 'rgba(7,5,15,0)'); fade.addColorStop(1, 'rgba(7,5,15,.9)');
+function drawLabels(c, w, h, i, n, c2, hasPhoto = false) {
+  const fade = c.createLinearGradient(0, h * .6, 0, h); fade.addColorStop(0, 'rgba(10,10,10,0)'); fade.addColorStop(1, 'rgba(10,10,10,.9)');
   c.fillStyle = fade; c.fillRect(0, h * .6, w, h * .4);
-  const top = c.createLinearGradient(0, 0, 0, h * .16); top.addColorStop(0, 'rgba(7,5,15,.55)'); top.addColorStop(1, 'rgba(7,5,15,0)');
+  const top = c.createLinearGradient(0, 0, 0, h * .16); top.addColorStop(0, 'rgba(10,10,10,.55)'); top.addColorStop(1, 'rgba(10,10,10,0)');
   c.fillStyle = top; c.fillRect(0, 0, w, h * .16);
   const u = w / 512;
-  c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `500 ${15 * u}px "JetBrains Mono", monospace`; c.textBaseline = 'top';
+  c.fillStyle = 'rgba(255,255,255,.85)'; c.font = `500 ${15 * u}px "Space Grotesk", system-ui, sans-serif`; c.textBaseline = 'top';
   c.textAlign = 'left'; c.fillText('4TH EDITION', 30 * u, 30 * u);
   c.textAlign = 'right'; c.fillText('TANTROTSAV', w - 30 * u, 30 * u);
   c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   c.fillStyle = '#fff'; c.font = `800 ${58 * u}px Unbounded, "Arial Black", sans-serif`;
   c.fillText(String(i + 1).padStart(2, '0'), 30 * u, h - 34 * u);
-  c.fillStyle = c2; c.font = `500 ${14 * u}px "JetBrains Mono", monospace`;
+  c.fillStyle = c2; c.font = `500 ${14 * u}px "Space Grotesk", system-ui, sans-serif`;
   c.fillText('/ ' + String(n).padStart(2, '0'), 30 * u + 96 * u, h - 38 * u);
+  if (!hasPhoto) { c.textAlign = 'right'; c.fillStyle = 'rgba(255,255,255,.6)'; c.fillText('PHOTO COMING SOON', w - 30 * u, h - 38 * u); c.textAlign = 'left'; }
 }
 
 // photoMode = real photos are coming: draw a calm loading card instead of the decorative art
 function drawArt(c, w, h, i, n, photoMode) {
   const [k1, k2] = PAIRS[i % PAIRS.length], c1 = HEX[k1], c2 = HEX[k2];
-  const bg = c.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#1a1245'); bg.addColorStop(1, '#07050f');
+  const bg = c.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#2a2a2a'); bg.addColorStop(1, '#0a0a0a');
   c.fillStyle = bg; c.fillRect(0, 0, w, h);
   blob(c, w * .15, h * .2, w * .8, c1, photoMode ? .28 : .5); blob(c, w * .9, h * .85, w * .9, c2, photoMode ? .22 : .45);
   if (!photoMode) { c.save(); MOTIFS[i % MOTIFS.length](c, w, h, c1, c2); c.restore(); }
@@ -169,7 +170,7 @@ function drawPhoto(c, w, h, img, i, n) {
   const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
   const iw = img.naturalWidth * s, ih = img.naturalHeight * s;
   c.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih);
-  drawLabels(c, w, h, i, n, HEX[PAIRS[i % PAIRS.length][1]]);
+  drawLabels(c, w, h, i, n, HEX[PAIRS[i % PAIRS.length][1]], true);
 }
 
 /* ───────────── piece ───────────── */
@@ -195,7 +196,7 @@ export function createGallery(S, el) {
 
     const mat = new THREE.ShaderMaterial({
       vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false,
-      uniforms: { uTex: { value: tex }, uVel: { value: 0 }, uFocus: { value: 0 }, uBend: { value: 0 }, uRim: { value: PAL.violet2.clone() } }
+      uniforms: { uTex: { value: tex }, uVel: { value: 0 }, uFocus: { value: 0 }, uBend: { value: 0 }, uRim: { value: PAL.violet.clone() } }
     });
     const mesh = new THREE.Mesh(geo, mat);
     group.add(mesh);
@@ -277,7 +278,7 @@ export function createGallery(S, el) {
         u.uVel.value = nv;
         u.uBend.value = nv * .2;
         // rim tint travels around the palette as you spin
-        rimTmp.copy(PAL.violet2).lerp(PAL.magenta, (Math.sin(th * 1.5) + 1) / 2).lerp(PAL.lime, focus * .35);
+        rimTmp.copy(PAL.violet).lerp(PAL.violet2, (Math.sin(th * 1.5) + 1) / 2).lerp(PAL.lime, focus * .5);
         u.uRim.value.copy(rimTmp);
       }
     }

@@ -2,12 +2,12 @@
   "name": "tantrotsav-2026",
   "version": "5.0.0",
   "private": true,
-  "description": "Tantrotsav 5.0 (2026) - mobile-first three.js redesign",
+  "description": "Tantrotsav 5.0 (2026) - mobile-first multi-page site, matte black & white, one persistent WebGL scene (Tantu, rings, gallery, moon)",
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --minify --format=esm --target=es2020 --outfile=dist/app.js",
+    "build": "node scripts/build.mjs",
     "build:site": "npm run build && node scripts/make-public.mjs",
-    "watch": "esbuild src/main.js --bundle --sourcemap --format=esm --target=es2020 --outfile=dist/app.js --watch",
+    "watch": "node scripts/build.mjs --watch",
     "start": "npm run build && node dev-server.mjs"
   },
   "dependencies": {

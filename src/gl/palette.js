@@ -1,13 +1,13 @@
 import { Color } from 'three';
 
-// 2026 palette — Ultraviolet · Magenta · Festival Amber · Spark Lime on deep ink.
-// (ColorManagement is disabled in scene.js, so these are used as plain sRGB.)
+// Matte black & white. (ColorManagement is disabled in engine.js, so these are plain sRGB.)
+// The old colour names are kept so every piece can share one palette: violet → mid grey, magenta → soft grey, etc.
 export const PAL = {
-  ink:     new Color('#07050f'),
-  indigo:  new Color('#2b1b7e'),
-  violet:  new Color('#7c5cff'),
-  violet2: new Color('#9b7bff'),
-  magenta: new Color('#ff3d9a'),
-  amber:   new Color('#ffb347'),
-  lime:    new Color('#d4ff4f')
+  ink:     new Color('#0a0a0a'),
+  indigo:  new Color('#242424'),
+  violet:  new Color('#8c8c88'),
+  violet2: new Color('#d9d9d5'),
+  magenta: new Color('#a9a9a5'),
+  amber:   new Color('#c4c4bf'),
+  lime:    new Color('#ffffff')
 };

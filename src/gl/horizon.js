@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PAL } from './palette.js';
 
-// "Festival sunrise over the tech grid" — finale scene behind the CTA.
+// "Moonrise over the tech grid" — the Contact page backdrop (black & white).
 // A single quad; the whole scene (banded sun, glow, perspective grid) is
 // computed in the fragment shader, so it costs almost nothing on mobile.
 
@@ -21,7 +21,7 @@ void main(){
 
   // sun + glow — a halo rising behind him
   vec2 sc = vec2(0., hz + .1);
-  float sr = .46;
+  float sr = .4;
   float sd = length(p - sc) - sr;
   float sunBody = 1. - smoothstep(-.004, .006, sd);
   float yy = clamp((p.y - (sc.y - sr)) / (2.*sr), 0., 1.);
@@ -44,10 +44,10 @@ void main(){
   // ground
   if(p.y < hz){
     float near = smoothstep(0., .16, dy);
-    vec3 ground = mix(vec3(.16, .05, .34), vec3(.04, .02, .1), clamp(dy*1.4, 0., 1.));
-    vec3 col = ground + uGrid * line * near * 1.25;
+    vec3 ground = mix(vec3(.11), vec3(.02), clamp(dy*1.4, 0., 1.));
+    vec3 col = ground + uGrid * line * near * .95;
     float al = smoothstep(0., .02, dy) * .95;
-    al *= smoothstep(-1.05, hz - .5, p.y);                         // dissolve toward the CTA copy
+    al *= 1. - smoothstep(.02, .27, dy);                           // the grid only lives near the horizon, so it never crosses the copy below
     al *= 1. - smoothstep(uAspect*.7, uAspect, abs(p.x));          // soft side fade
     outc = vec4(mix(outc.rgb, col, al), max(outc.a, al));
   }
@@ -59,12 +59,11 @@ void main(){
 `;
 
 export function createHorizon(S, el) {
-  const stage = el.closest('.page')?.querySelector('[data-guide]');
   const mat = new THREE.ShaderMaterial({
     vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false,
     uniforms: {
       uTime: { value: 0 }, uAspect: { value: 1 }, uVel: { value: 0 }, uHz: { value: 0.1 },
-      uSunA: { value: PAL.amber.clone() }, uSunB: { value: PAL.magenta.clone() }, uGrid: { value: PAL.violet2.clone() }
+      uSunA: { value: new THREE.Color('#e4e4e0') }, uSunB: { value: new THREE.Color('#6f6f6b') }, uGrid: { value: PAL.violet2.clone() }
     }
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
@@ -80,11 +79,8 @@ export function createHorizon(S, el) {
       mat.uniforms.uAspect.value = asp;
       mat.uniforms.uTime.value = S.time;
       mat.uniforms.uVel.value = S.vel;
-      if (stage) {                                      // keep the ground line exactly at Tantu's glowing ring
-        const sr = stage.getBoundingClientRect();
-        const ringY = sr.top + sr.height * 0.82;
-        mat.uniforms.uHz.value = -(ringY - (a.rect.top + a.h / 2)) / (a.h / 2);
-      }
+      const ringY = S.guideScreen.ringY;                 // keep the ground line exactly at Tantu's glowing ring
+      if (ringY) mat.uniforms.uHz.value = -(ringY - (a.rect.top + a.h / 2)) / (a.h / 2);
     }
   };
 }

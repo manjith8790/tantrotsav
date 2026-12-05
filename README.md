@@ -1,8 +1,8 @@
-# Tantrotsav 5.0 — 2026 site (mobile-first, three.js)
+# Tantrotsav 5.0 — 2026 site
 
-Five full-screen pages — **Home · About · Events · Gallery · Contact** — and one friendly 3D guide, **Tantu**,
-who glides from page to page, waves hello, talks in speech bubbles, reacts when you tap him and cheers at the end.
-Static site, no framework. One WebGL canvas drives every 3D moment.
+Five separate pages — **Home · About · Events · Gallery · Contact** — in matte black & white, mobile first, with **one 3D scene that
+stays alive behind all of them**: drifting smoke, dust, Tantu (the mascot), linked rings, a 3D photo carousel and a moonrise over a grid.
+Colour appears only on Tantu.
 
 ## Run it
 
@@ -11,68 +11,75 @@ npm install
 npm start          # builds, then serves http://localhost:5173
 ```
 
-Open it on your phone (same Wi‑Fi): `http://<your-PC-IP>:5173`.
-Gyro parallax (Android only, automatic) needs HTTPS on phones — use a tunnel (e.g. `npx localtunnel --port 5173`) or just deploy.
+Open it on your phone (same Wi-Fi): `http://<your-PC-IP>:5173`.
+Debug flags: `?tier=low|mid|high` (force a quality tier), `?nogov` (turn the frame-rate governor off), `?nogl` (see the no-3D fallback).
 
-## Deploy
+## Deploy (Vercel / Netlify, from GitHub)
 
-Upload these only — any static host works (Netlify, Vercel, GitHub Pages, Amrita's server):
-
-```
-index.html   manifest.webmanifest   css/   dist/   assets/
-```
-
-**Vercel / Netlify from GitHub:** `vercel.json` already sets the build to `npm run build:site` (bundles `src/`, then copies just the files above into `public/`). Never commit `node_modules/` — `.gitignore` excludes it; committing a Windows `node_modules` makes the Linux build fail with `esbuild: Permission denied`.
-
-After editing anything in `src/`, run `npm run build` (the browser loads `dist/app.js`). `npm run watch` rebuilds on save.
-
-## Things you'll want to edit — `src/config.js`
-
-| Setting | What it does |
-|---|---|
-| `REGISTER_URL` | Paste the registration link. Empty → the final button emails `CONTACT_EMAIL`. |
-| `GALLERY_IMAGES` | Photo paths. Empty (current) → generated placeholder art. |
-
-**Gallery photos (later):** ten resized, EXIF‑stripped 4th‑edition photos are already in `assets/gallery/01..10.webp`
-(640×891, ~45 KB each). To switch them on, set `GALLERY_IMAGES` as shown in the comment in `src/config.js`, rebuild.
-They load lazily when the visitor reaches the Events page.
-
-Copy (bubbles, titles, dates) lives in `index.html`. Each bubble's text is its `data-say` attribute. Dates stay "Soon" until announced.
+`vercel.json` runs `npm run build:site`: bundles `src/` into `dist/`, then copies only what the live site needs
+(`*.html`, `css/`, `dist/`, `assets/`, `manifest.webmanifest`) into `public/`, which is what gets served.
+Never commit `node_modules/` (`.gitignore` excludes it; a Windows `node_modules` breaks the Linux build with `esbuild: Permission denied`).
 
 ## How the pages work
 
-- `html` uses `scroll-snap-type: y mandatory`; each `<section class="page">` is exactly one screen (`100dvh`).
-- `src/main.js` tracks the current page → sets `.is-current` (entry animations replay on every arrival), syncs the dock, plays the guide's mood and types the bubble word by word.
-- Every page has a `[data-guide]` slot. The guide is measured against two slots at a time and slides between them as you scroll (with a small hop), so he travels with you.
-- Home entrance: Amrita splash → one-line `TANTROTSAV` rises letter by letter → Tantu drops in, lands, waves and says hello.
-- The top bar carries only the Amrita Vishwa Vidyapeetham logo (`assets/amrita-logo.webp`, white on transparent). About is a hero page: Tantu, big, with the three numbers.
+Every page is a real file with its own URL, and every link works with JavaScript off. With JavaScript, `src/app.js` adds a tiny router:
+tapping a link fetches the page, swaps `<main>` in place and updates the URL, title and back button. Because the `<canvas>` lives
+outside `<main>`, the WebGL scene never restarts — Tantu hops across to his spot on the new page, the smoke changes tone, the dock pill slides.
+The other pages are fetched quietly in the background, so each tap after the first is instant.
 
-## How the 3D works (and why it's phone-friendly)
+| Page | 3D | Motion |
+|---|---|---|
+| Home | Tantu on his glowing ring, smoke, dust | letters rise, bubble speaks word by word, marquee, portal cards lean with scroll / cursor |
+| About | two linked rings + orbit (`src/gl/rings.js`) | rings turn with the pointer / scroll speed |
+| Events | — (CSS 3D) | cards lean like a coverflow as you swipe the rail |
+| Gallery | 3D cylinder carousel with inertia (`src/gl/gallery.js`) | swipe / arrows / auto-advance |
+| Contact | moon + perspective grid under Tantu (`src/gl/horizon.js`) | Tantu cheers |
 
-- **One canvas, one renderer** for the whole page — no per-section WebGL contexts.
-- 3D props are **anchored to DOM elements** (`data-gl="shape|gallery|horizon"`), so they follow native scrolling.
-- **Quality tiers** (`src/gl/quality.js`) chosen from device memory/cores/pointer type, plus a **runtime governor** that lowers resolution → particle count → extras if frames drop. It learns the display's refresh rate so a 30 Hz battery-saver phone isn't mistaken for a slow one.
-- **No on-screen effect switches.** The governor does it automatically; `prefers-reduced-motion` and Data Saver start in the light mode, and software GL (SwiftShader/llvmpipe) starts on the lowest tier.
-- **Smoothness work:** the aurora backdrop is rendered into a ~⅓-size offscreen target and drawn with a full-res dither (the biggest GPU saving on phones); only the current page and its neighbours are measured/updated each frame; page height is cached instead of read per frame; pixel ratio is capped per tier.
-- Canvas is sized to `100lvh`, so the mobile URL bar sliding in/out never triggers a resize. No `backdrop-filter` over the canvas.
+Tap Tantu and he reacts; tap anywhere else for a puff of dust.
 
-Debug flags: `?tier=low|mid|high` forces a tier, `?nogov` disables the governor.
+## Files
 
-## Tantu and Blender
+| File | What it is |
+|---|---|
+| `index.html`, `about.html`, `events.html`, `gallery.html`, `contact.html` | The five pages. Copy lives in the HTML. |
+| `css/site.css` | All styling (matte black `#0a0a0a`, warm white `#f5f5f2`, greys). |
+| `src/app.js` (8 KB) | Router, page entrances, speech bubbles, rail/tilt effects. Loads the 3D after first paint. |
+| `src/gl/scene.js` | The persistent renderer: backdrop, dust, Tantu placement, DOM-anchored pieces, quality governor. |
+| `src/gl/guide.js` | Tantu (procedural, no downloads). |
+| `src/gl/background.js`, `sparks.js`, `rings.js`, `gallery.js`, `horizon.js` | The other 3D layers. `palette.js` / `quality.js` hold the greys and device tiers. |
+| `src/config.js` | `REGISTER_URL` (paste the registration link; empty → buttons e-mail `CONTACT_EMAIL`) and `CONTACT_EMAIL`. |
+| `assets/tantu.webp` | Still picture of Tantu — shown when WebGL / JavaScript is unavailable or Data Saver is on. |
 
-Tantu is currently built **procedurally in code** (`src/gl/guide.js`: a ~4‑heads‑tall boy in a kurta with a fest lanyard + ID badge, shaped jaw, hair, painted eyes with eyelids, lips/teeth, fingers, sneakers; soft clay‑shaded materials, no downloads). Every part has a stable name:
+## Adding real photos later
 
-`Rig · Body · Head · Eye.L/R · Pupil.L/R · Lid.L/R · Brow.L/R · Smile · Lip.Lower · Mouth.Open · Teeth · Shoulder.L/R · Elbow.L/R · Hand.L/R · Finger.L/R.0‑3 · Thumb.L/R · Hold.L · ScarfTail · Diya · Platform`
+Every image spot is a `.ph` placeholder (grey tile with an image icon). To fill one, put an `<img>` inside it:
 
-`createGuide(S, model)` accepts any Three.js object that uses those node names; missing nodes are ignored.
-So a Blender‑made character can replace the procedural one: model it with those names, export **glTF/GLB** (Y‑up, apply transforms)
-to `assets/models/tantu.glb`, and add a `GLTFLoader` call in `src/gl/scene.js` that passes the loaded scene to `createGuide`.
-*(That loader step is not wired yet — it's the remaining piece once a Blender model exists.)*
+```html
+<div class="ph"><img src="assets/photos/hackathon.webp" alt="..." width="800" height="900" loading="lazy" decoding="async"></div>
+```
 
-The Blender MCP connection needs Blender 4.x/5.x installed, the Blender Lab "MCP" add‑on enabled and its server started (port 9876).
+(`.ph > img` already covers the tile.) The 3D gallery carousel shows generated placeholder art; add
+`GALLERY_IMAGES: ['assets/photos/01.webp', …]` to `src/config.js` and it loads the photos onto the cards (lazily, nearest card first).
 
-## Palette
+## Why it stays smooth and sharp
 
-Ultraviolet `#7c5cff` · Magenta `#ff3d9a` · Festival Amber `#ffb347` · Spark Lime `#d4ff4f` on Ink `#07050f`.
-Fonts: Unbounded (display) · Space Grotesk (body) · JetBrains Mono (labels), via Google Fonts.
-The mascot's name ("Tantu") and his lines are placeholders — change them in `index.html` / `src/main.js` (`POKES`).
+- **One canvas, one render loop** for the whole site — no per-section WebGL contexts. 3D pieces are rebuilt (and their GPU memory freed) when you change page.
+- The smoke is rendered at ~30 % resolution into an offscreen target and shown with a full-resolution dither, so it costs little and shows no banding.
+- Tantu stays crisp: the canvas uses the phone's real pixel ratio (up to 2×) and the frame-rate governor only trades dust, smoke detail and effects first; the pixel ratio never drops below 1.5×.
+- Device tiers (`low/mid/high`) pick the dust count, smoke detail and texture size; software-GL and Data Saver start on the lowest tier / the still picture.
+- The canvas is sized to the tallest viewport, so the mobile URL bar sliding in and out never resizes it. Layout is read once per frame, all reads before all writes.
+- three.js (~570 KB, ~150 KB gzipped) is a separate chunk loaded after the page has painted. Fonts load without blocking.
+- Reduced-motion: 3D renders only on interaction, no travelling animations. No `backdrop-filter`, glows or big blurs; CSS animation uses `opacity` / `transform` only.
+
+**When you add a database** (registrations, a live events list): `fetch` from the page that needs it (Events / Contact) and render into the existing markup. The 3D never waits on data.
+
+## Tantu
+
+Built procedurally in code. Every part has a stable name
+(`Rig · Body · Head · Eye.L/R · Pupil.L/R · Brow.L/R · Smile · Mouth.Open · Shoulder.L/R · Elbow.L/R · Hand.L/R · ScarfTail · Diya · Platform`),
+so a Blender-made model exported as GLB with the same names could later replace him (the `GLTFLoader` step isn't wired yet).
+Blender MCP needs Blender 4.x/5.x, the Blender Lab "MCP" add-on enabled and its server started (port 9876).
+
+## Typography
+
+Unbounded (headings) · Space Grotesk (text), via Google Fonts.

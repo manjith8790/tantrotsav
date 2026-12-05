@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PAL } from './palette.js';
 
-// Festival sparks — a GPU-only particle field. Every position is derived in the
+// Dust & sparks — a GPU-only particle field. Every position is derived in the
 // vertex shader from a per-particle seed, so the CPU does nothing per frame.
 // Particles live on many depth layers (parallax on scroll), swirl around the
 // finger/cursor, and stretch with scroll velocity. A second, tiny pool handles

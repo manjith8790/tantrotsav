@@ -26,7 +26,7 @@ const types = {
 };
 
 // Only these top-level paths are ever served (keeps node_modules / package files private).
-const allowed = ['index.html', 'css', 'dist', 'assets', 'manifest.webmanifest'];
+const allowed = ['index.html', 'about.html', 'events.html', 'gallery.html', 'contact.html', 'css', 'dist', 'assets', 'manifest.webmanifest'];
 
 http
   .createServer(async (req, res) => {

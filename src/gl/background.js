@@ -62,11 +62,15 @@ void main(){
 }
 `;
 
-// Palette keyframes across the page: hero → middle → finale
+// Greys only (kept dim so white text always has room). One keyframe per page — the backdrop eases between them
+// as you travel Home → About → Events → Gallery → Contact (S.progress = page index / 4).
+const G = (v) => new THREE.Color(v, v, v);
 const KEYS = [
-  [PAL.violet, PAL.magenta, PAL.indigo],
-  [PAL.magenta, PAL.amber, PAL.violet],
-  [PAL.amber, PAL.magenta, PAL.violet]
+  [G(0.95), G(1.25), G(0.46)],   // Home     — soft, centred glow
+  [G(1.10), G(1.20), G(0.52)],   // About    — a touch brighter
+  [G(0.80), G(1.35), G(0.34)],   // Events   — deeper, more contrast
+  [G(1.00), G(1.45), G(0.48)],   // Gallery  — lighter haze behind the cards
+  [G(0.70), G(1.10), G(0.40)]    // Contact  — darkest: the moon carries the scene
 ];
 
 export function createBackground(S) {
@@ -81,7 +85,7 @@ export function createBackground(S) {
       uTilt: { value: new THREE.Vector2() },
       uPointer: { value: new THREE.Vector2(.5, .5) },
       uBase: { value: PAL.ink.clone() },
-      uA: { value: PAL.violet.clone() }, uB: { value: PAL.magenta.clone() }, uC: { value: PAL.indigo.clone() }
+      uA: { value: G(0.6) }, uB: { value: G(0.8) }, uC: { value: G(0.3) }
     }
   });
   const aurora = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
@@ -110,7 +114,7 @@ export function createBackground(S) {
   return {
     mesh,
     resize() {
-      const f = S.tierName === 'low' ? 0.26 : 0.34;
+      const f = S.tier.bg;
       rt.setSize(Math.max(32, Math.round(S.W * f)), Math.max(32, Math.round(S.H * f)));
     },
     render(renderer) {
