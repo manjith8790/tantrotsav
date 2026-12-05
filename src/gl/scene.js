@@ -280,7 +280,7 @@ export function createScene({ canvas, probe, lite = false, reduced = false }) {
     const gx = (cx - S.W / 2) * S.k, gy = -(fy - S.H / 2) * S.k;
     g.position.set(gx, gy, 0);
     // never wider than the screen: the glowing ring under his feet is ~2.3× his scale across
-    g.scale.setScalar(Math.min((h / 2) * 0.86, Math.min(S.W, 430) * 0.37) * S.k);
+    g.scale.setScalar(Math.min((h / 2) * 0.86, Math.min(S.W, 430) * 0.41) * S.k);
     S.guideScreen.x = cx; S.guideScreen.y = fy; S.guideScreen.r = h * 0.4;
     const vx = (gx - gprev.x) / Math.max(dt, 0.001), vy = (gy - gprev.y) / Math.max(dt, 0.001);
     gprev.x = gx; gprev.y = gy;

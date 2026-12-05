@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "esbuild src/main.js --bundle --minify --format=esm --target=es2020 --outfile=dist/app.js",
+    "build:site": "npm run build && node scripts/make-public.mjs",
     "watch": "esbuild src/main.js --bundle --sourcemap --format=esm --target=es2020 --outfile=dist/app.js --watch",
     "start": "npm run build && node dev-server.mjs"
   },
