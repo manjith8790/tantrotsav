@@ -1,7 +1,7 @@
 # Tantrotsav 5.0 — 2026 site
 
 Five separate pages — **Home · About · Events · Gallery · Contact** — in matte black & white, mobile first, with **one light 3D scene that
-stays alive behind all of them**: drifting smoke, dust and Tantu (the mascot). Colour appears only on Tantu and on the real Tantrotsav 4.0 gallery photos.
+stays alive behind all of them**: drifting smoke, dust and Tantu (the mascot). Black and white are the text/UI colours (dark and light cards alternate); colour comes from Tantu and the full-colour photos.
 
 ## Run it
 
@@ -25,10 +25,10 @@ Facts come from the official site, tantrotsav.amrita.edu: annual technical fest 
 **60+ events** (hackathons, workshops, competitions); **₹10 Lakh+** total rewards; contact `tantrotsav@ch.amrita.edu`, Chennai, Tamil Nadu.
 The **4th edition** (18 & 19 February) numbers: 902+ participants from 10 states, 515+ team registrations, 15+ events conducted, ₹2L+ prize pool distributed.
 
-**Not published officially yet, so shown as "to be announced" / "Lineup soon":** the 5.0 dates, the event lineup, per-event prizes, the registration link.
-When they exist, edit the HTML (all copy lives in the page files) and set `REGISTER_URL` in `src/config.js`.
+**5.0 dates: 30 & 31 January** (supplied by the site owner, not yet on the official site: change it in the HTML if it moves). **Not published yet, so shown as "Lineup soon" / "Prizes: to be announced":** the event lineup, per-event prizes and the registration link.
+All copy lives in the page files; set `REGISTER_URL` in `src/config.js` once registration opens.
 
-Photos: `assets/gallery/` are real Tantrotsav 4.0 photos; `assets/img/` are Unsplash stock photos converted to black & white
+Photos: `assets/gallery/` are real Tantrotsav 4.0 photos; `assets/img/` are Unsplash stock photos in colour
 (illustrative — the footer says so). Replace them with your own whenever you have them (same file names, `-480.webp` and `-960.webp`).
 
 ## How the pages work
@@ -40,11 +40,13 @@ The other pages are fetched quietly in the background, so each tap after the fir
 
 | Page | What's on it |
 |---|---|
-| Home | Tantu on his glowing ring, the wordmark, key facts (dates TBA · Chennai · 60+ events · ₹10 Lakh+), photo portals, a 4.0 recap card |
-| About | The official description, the name (Tantra + Utsav), the three arenas, the 4.0 results |
+| Home | Tantu on his glowing ring, the wordmark, an "Explore events" button, key facts (dates · Chennai · 60+ events · ₹10 Lakh+), an "Explore events" photo section, a 4.0 recap card |
+| About | The official description, the name (Tantra + Utsav), the three arenas, the 4.0 recap card, what's next |
 | Events | Hackathons · Workshops · Competitions as a vertical stack of photo cards (3 columns on desktop) |
-| Gallery | A plain **vertical photo feed** of 4.0 photos; tap one for a full-screen viewer (swipe, arrows, buttons, keyboard) |
-| Contact | Notify-by-email button, email, map and campus links |
+| Gallery | A **2-column photo wall** (3 on desktop) of 4.0 photos, about four per phone screen; tap one for a full-screen viewer (swipe, arrows, buttons, keyboard) |
+| Contact | Notify-by-email button, email and map links |
+
+Every page ends with a light footer modelled on the official site's: campus outline drawing (`assets/chennai-campus.svg`), quick links (sitemap), contact, the closing line and credits.
 
 Tap Tantu and he reacts; tap anywhere else for a puff of dust.
 
@@ -66,7 +68,7 @@ Tap Tantu and he reacts; tap anywhere else for a puff of dust.
 - **One canvas, one render loop**, and a deliberately small scene: smoke, dust and Tantu. The rings, 3D carousel and moon/grid pieces were removed — they cost frame rate on phones and added nothing.
 - The smoke is drawn at ~22–32 % resolution into an offscreen target and only redrawn every third frame; when nothing is moving the scene idles at ~30 fps, and it renders on demand under reduced motion.
 - Tantu stays crisp: the canvas uses the phone's real pixel ratio (capped at 1.5× on low-tier phones, 2× otherwise) and MSAA is off at 2×+. A frame-rate governor trims dust and smoke detail first, and remembers the level for the session.
-- No scroll-driven JavaScript: the gallery is plain images (`loading="lazy"`, `srcset` 480/960 px, fixed aspect ratios so nothing jumps), cards don't tilt on touch screens, and a page change is a ~140 ms fade (no layout-sized transforms).
+- No scroll-driven JavaScript: the gallery is plain images (`loading="lazy"`, `srcset` 480/960 px, fixed aspect ratios so nothing jumps), there is no card tilt, and a page change is a ~140 ms fade (no layout-sized transforms).
 - No `backdrop-filter`, glows or big blurs; CSS animation uses `opacity` / `transform` only, and the few endless animations (marquee, scroll cue, splash bar) are tiny.
 - Device tiers (`low/mid/high`) pick the dust count and smoke detail; software-GL and Data Saver start on the lowest tier / the still picture.
 - The canvas is sized to the tallest viewport, so the mobile URL bar sliding in and out never resizes it.

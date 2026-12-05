@@ -100,19 +100,6 @@ function setupReveal(scope, signal) {
   signal.addEventListener('abort', () => io.disconnect());
 }
 
-// Desktop only: cards lean toward the pointer. Touch screens get no scroll-driven tilt (that is what made scrolling heavy).
-function setupTilt(scope, signal) {
-  if (reduced || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-  for (const c of $$('.tilt', scope)) {
-    c.addEventListener('pointermove', (e) => {
-      const r = c.getBoundingClientRect();
-      c.style.setProperty('--ry', (((e.clientX - r.left) / r.width - 0.5) * 12).toFixed(1) + 'deg');
-      c.style.setProperty('--rx', (-((e.clientY - r.top) / r.height - 0.5) * 12).toFixed(1) + 'deg');
-    }, { signal });
-    c.addEventListener('pointerleave', () => { c.style.setProperty('--ry', '0deg'); c.style.setProperty('--rx', '0deg'); }, { signal });
-  }
-}
-
 // Gallery: tap a photo → full-screen viewer (swipe, arrow keys, buttons). One <dialog>, built on first use.
 const CHEV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 let lb = null;
@@ -180,7 +167,6 @@ function enterPage({ first = false } = {}) {
 
   $$('.bubble', main).forEach((b) => fillBubble(b, b.dataset.say || b.textContent));
   wireRegister(main);
-  setupTilt(main, signal);
   setupLightbox(main, signal);
 
   if (scene) { scene.setPage(idx); scene.rebind(); }
