@@ -3,17 +3,17 @@ import { CONFIG } from './config.js';
 // ─────────────────────────────────────────────────────────────────────────────
 //  Tantrotsav 5.0 — every page is its own URL (index / about / events / gallery / contact .html), and every link
 //  works without JavaScript. With JavaScript this file upgrades the site:
-//    • a tiny router swaps <main> in place, so the ONE WebGL canvas (backdrop, dust, Tantu, 3D pieces) never reloads
+//    • a tiny router swaps <main> in place, so the ONE WebGL canvas (smoke, dust, Tantu) never reloads
 //      and Tantu glides from page to page;
-//    • each page gets its own entrance (letters rise, bubble speaks, cards lean in 3D).
-//  three.js (~130 KB gzipped) loads in its own chunk after the first paint, so text is on screen immediately.
+//    • each page gets its own entrance (letters rise, the bubble speaks, sections fade up);
+//    • the Gallery is a plain vertical photo feed with a swipeable full-screen viewer.
+//  three.js (~150 KB gzipped) loads in its own chunk after the first paint, so text is on screen immediately.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const root = document.documentElement;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const saveData = navigator.connection?.saveData === true || /(^|-)2g$/.test(navigator.connection?.effectiveType || '');
 // Haptic tick on Android — only after a real user tap (browsers block it otherwise); no-op on iOS.
@@ -48,10 +48,13 @@ const poke = () => scene?.invalidate();
 function wireRegister(scope) {
   const subject = encodeURIComponent('Tantrotsav 5.0 — notify me');
   for (const a of $$('[data-register]', scope)) {
-    if (CONFIG.REGISTER_URL) { a.href = CONFIG.REGISTER_URL; a.target = '_blank'; a.rel = 'noopener'; }
-    else if (a.hasAttribute('data-mail')) {
+    const l = $('.lbl', a);
+    if (CONFIG.REGISTER_URL) {
+      a.href = CONFIG.REGISTER_URL; a.target = '_blank'; a.rel = 'noopener';
+      if (l) l.textContent = 'Register now';
+    } else if (a.hasAttribute('data-mail')) {
       a.href = `mailto:${CONFIG.CONTACT_EMAIL}?subject=${subject}`;
-      const l = $('.lbl', a); if (l) l.textContent = 'Notify me by email';
+      if (l) l.textContent = 'Notify me by email';
     }
   }
 }
@@ -97,76 +100,69 @@ function setupReveal(scope, signal) {
   signal.addEventListener('abort', () => io.disconnect());
 }
 
-// Events: cards lean toward the centre like a coverflow, driven by the rail's scroll position (transforms only)
-function setupRail(scope, signal) {
-  const rail = $('.rail', scope);
-  if (!rail || reduced) return;
-  const cards = $$('.card', rail);
-  let raf = 0;
-  const update = () => {
-    raf = 0;
-    const rr = rail.getBoundingClientRect(), mid = rr.left + rr.width / 2;
-    for (const c of cards) {
-      const r = c.getBoundingClientRect();
-      const d = clamp(((r.left + r.width / 2) - mid) / (rr.width * 0.62), -1.3, 1.3);
-      c.style.setProperty('--ry', (-d * 28).toFixed(1) + 'deg');
-      c.style.setProperty('--sc', (1 - Math.min(1, Math.abs(d)) * 0.1).toFixed(3));
-    }
-  };
-  const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
-  rail.addEventListener('scroll', queue, { passive: true, signal });
-  addEventListener('resize', queue, { passive: true, signal });
-  update();
-}
-
-// Cards that lean toward a pointer (desktop) or tilt with the scroll position (touch)
+// Desktop only: cards lean toward the pointer. Touch screens get no scroll-driven tilt (that is what made scrolling heavy).
 function setupTilt(scope, signal) {
-  const cards = $$('.tilt', scope);
-  if (!cards.length || reduced) return;
-  if (matchMedia('(hover: hover)').matches) {
-    for (const c of cards) {
-      c.addEventListener('pointermove', (e) => {
-        const r = c.getBoundingClientRect();
-        c.style.setProperty('--ry', (((e.clientX - r.left) / r.width - 0.5) * 16).toFixed(1) + 'deg');
-        c.style.setProperty('--rx', (-((e.clientY - r.top) / r.height - 0.5) * 16).toFixed(1) + 'deg');
-      }, { signal });
-      c.addEventListener('pointerleave', () => { c.style.setProperty('--ry', '0deg'); c.style.setProperty('--rx', '0deg'); }, { signal });
-    }
-    return;
-  }
-  let raf = 0;
-  const update = () => {
-    raf = 0;
-    const vh = innerHeight;
-    cards.forEach((c, i) => {
+  if (reduced || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  for (const c of $$('.tilt', scope)) {
+    c.addEventListener('pointermove', (e) => {
       const r = c.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > vh) return;
-      const d = clamp(((r.top + r.height / 2) - vh / 2) / vh, -1, 1);
-      c.style.setProperty('--rx', (-d * 10).toFixed(1) + 'deg');
-      c.style.setProperty('--ry', ((i % 2 ? -1 : 1) * d * 5).toFixed(1) + 'deg');
-    });
-  };
-  const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
-  addEventListener('scroll', queue, { passive: true, signal });
-  update();
+      c.style.setProperty('--ry', (((e.clientX - r.left) / r.width - 0.5) * 12).toFixed(1) + 'deg');
+      c.style.setProperty('--rx', (-((e.clientY - r.top) / r.height - 0.5) * 12).toFixed(1) + 'deg');
+    }, { signal });
+    c.addEventListener('pointerleave', () => { c.style.setProperty('--ry', '0deg'); c.style.setProperty('--rx', '0deg'); }, { signal });
+  }
 }
 
-// Gallery: prev / next / counter around the 3D carousel
-function setupGallery(scope, signal) {
-  const stage = $('#gallery-stage', scope);
-  if (!stage) return;
-  const count = $('#gal-count', scope);
-  const go = (d) => { scene?.pieces.gallery?.go(d); buzz(6); };
-  stage.addEventListener('gallery:index', (e) => {
-    const { index, count: n } = e.detail;
-    count.innerHTML = `${String(index + 1).padStart(2, '0')} <span>/ ${String(n).padStart(2, '0')}</span>`;
+// Gallery: tap a photo → full-screen viewer (swipe, arrow keys, buttons). One <dialog>, built on first use.
+const CHEV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+let lb = null;
+function buildLightbox() {
+  const d = document.createElement('dialog');
+  d.className = 'lb';
+  d.setAttribute('aria-label', 'Photo viewer');
+  d.innerHTML = `
+    <div class="lb__bar"><p class="lb__count" aria-live="polite"></p><button class="lb__x" type="button" aria-label="Close viewer">${CHEV('M6 6l12 12M18 6L6 18')}</button></div>
+    <div class="lb__stage"><img class="lb__img" alt="" decoding="async"></div>
+    <div class="lb__nav">
+      <button class="lb__b" data-d="-1" type="button" aria-label="Previous photo">${CHEV('M15 6l-6 6 6 6')}</button>
+      <button class="lb__b" data-d="1" type="button" aria-label="Next photo">${CHEV('M9 6l6 6-6 6')}</button>
+    </div>`;
+  document.body.appendChild(d);
+  return { d, img: $('.lb__img', d), count: $('.lb__count', d), items: [], i: 0 };
+}
+function lbShow(i) {
+  const n = lb.items.length;
+  lb.i = (i + n) % n;
+  const it = lb.items[lb.i];
+  lb.img.classList.remove('is-in');
+  lb.img.src = it.href; lb.img.alt = it.alt;
+  lb.count.textContent = `${String(lb.i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}`;
+  for (const k of [lb.i + 1, lb.i - 1]) { const o = lb.items[(k + n) % n]; if (o) new Image().src = o.href; }   // warm the neighbours
+  if (lb.img.complete) lb.img.classList.add('is-in'); else lb.img.onload = () => lb.img.classList.add('is-in');
+}
+function setupLightbox(scope, signal) {
+  const links = $$('a[data-lb]', scope);
+  if (!links.length || typeof HTMLDialogElement === 'undefined') return;
+  lb ||= buildLightbox();
+  const { d } = lb;
+  const items = links.map((a) => ({ href: a.href, alt: $('img', a)?.alt || '' }));
+  const go = (k) => { lbShow(lb.i + k); buzz(5); };
+  const open = (i) => { lb.items = items; lbShow(i); if (!d.open) d.showModal(); buzz(6); };
+  links.forEach((a, i) => a.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); open(i); }, { signal }));
+
+  let x0 = 0, y0 = 0, t0 = 0;
+  d.addEventListener('click', (e) => {
+    const b = e.target.closest('.lb__b');
+    if (b) go(+b.dataset.d);
+    else if (e.target === d || e.target.closest('.lb__x') || e.target.classList.contains('lb__stage')) d.close();
   }, { signal });
-  $('#gal-prev', scope).addEventListener('click', () => go(-1), { signal });
-  $('#gal-next', scope).addEventListener('click', () => go(1), { signal });
-  stage.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
-    if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+  d.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); }, { signal });
+  d.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; t0 = e.timeStamp; }, { signal });
+  d.addEventListener('pointerup', (e) => {
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4 && e.timeStamp - t0 < 700) go(dx < 0 ? 1 : -1);
   }, { signal });
+  signal.addEventListener('abort', () => { if (d.open) d.close(); lb.items = []; });
 }
 
 /* ───────── entering a page (first load and after every swap) ───────── */
@@ -184,11 +180,10 @@ function enterPage({ first = false } = {}) {
 
   $$('.bubble', main).forEach((b) => fillBubble(b, b.dataset.say || b.textContent));
   wireRegister(main);
-  setupGallery(main, signal);                  // before the scene rebinds: the carousel announces its first index on creation
-  setupRail(main, signal);
   setupTilt(main, signal);
+  setupLightbox(main, signal);
 
-  if (scene) { scene.setPage(idx); scene.rebind(); scene.pieces.gallery?.load?.(); }   // gallery photos (when listed in config) load lazily
+  if (scene) { scene.setPage(idx); scene.rebind(); }
   void main.offsetWidth;                       // flush styles so the entrance transitions actually run
   main.classList.add('is-current');
   setupReveal(main, signal);
@@ -237,16 +232,15 @@ async function navigate(href, push = true) {
   busy = true;
   root.classList.add('is-nav');
   const old = main;
-  old.classList.add('is-leaving');
+  old.classList.add('is-leaving');                                   // a short opacity fade only — no layout-sized transforms
   let html;
-  try { [html] = await Promise.all([fetchPage(u), wait(reduced ? 0 : 230)]); }
+  try { [html] = await Promise.all([fetchPage(u), wait(reduced ? 0 : 140)]); }
   catch { location.href = u.href; return; }
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const next = doc.querySelector('#main');
   if (!next) { location.href = u.href; return; }
 
   const node = document.importNode(next, true);
-  node.classList.add('is-entering');
   old.replaceWith(node);
   document.title = doc.title;
   $('meta[name="description"]')?.setAttribute('content', next.dataset.desc || '');
@@ -258,7 +252,6 @@ async function navigate(href, push = true) {
   scene?.whoosh();
   node.setAttribute('tabindex', '-1');
   node.focus({ preventScroll: true });
-  setTimeout(() => node.classList.remove('is-entering'), 800);
   root.classList.remove('is-nav');
   busy = false;
 
@@ -299,7 +292,7 @@ addEventListener('guide:poke', () => {
 });
 
 /* ───────── boot → intro ─────────
-   1. splash (brand mark)        2. splash fades; the page's entrance starts (letters rise, cards appear)
+   1. splash (brand mark)        2. splash fades; the page's entrance starts (letters rise, sections appear)
    3. Tantu drops in and lands   4. he waves and says hello, word by word           */
 (async function boot() {
   const seen = root.classList.contains('no-boot');

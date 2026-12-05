@@ -114,7 +114,7 @@ export function createBackground(S) {
   return {
     mesh,
     resize() {
-      const f = S.tier.bg;
+      const f = S.tier.bg * S.q.bg;
       rt.setSize(Math.max(32, Math.round(S.W * f)), Math.max(32, Math.round(S.H * f)));
     },
     render(renderer) {

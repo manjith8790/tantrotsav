@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Gallery · Tantrotsav 5.0 | Amrita Vishwa Vidyapeetham, Chennai</title>
-  <meta name="description" content="Moments from Tantrotsav 5.0's previous edition, the 4th Tantrotsav at Amrita Vishwa Vidyapeetham, Chennai Campus.">
+  <meta name="description" content="Photos from Tantrotsav 4.0, the previous edition at Amrita Vishwa Vidyapeetham, Chennai Campus.">
   <meta name="theme-color" content="#0a0a0a">
   <meta name="color-scheme" content="dark">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta property="og:title" content="Gallery · Tantrotsav 5.0 | Amrita Vishwa Vidyapeetham, Chennai">
-  <meta property="og:description" content="Moments from Tantrotsav 5.0's previous edition, the 4th Tantrotsav at Amrita Vishwa Vidyapeetham, Chennai Campus.">
+  <meta property="og:description" content="Photos from Tantrotsav 4.0, the previous edition at Amrita Vishwa Vidyapeetham, Chennai Campus.">
   <meta property="og:type" content="website">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -27,7 +27,7 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <!-- One shared WebGL canvas: backdrop, dust, Tantu and every 3D piece live in it and keep running while pages change -->
+  <!-- One shared WebGL canvas: smoke, dust and Tantu live in it and keep running while pages change -->
   <canvas id="gl" aria-hidden="true"></canvas>
   <div id="vh-probe" aria-hidden="true"></div>
 
@@ -42,26 +42,90 @@
     <p class="top__page" id="top-page">Gallery</p>
   </header>
 
-  <main id="main" class="page page--gallery" data-page="gallery" data-mood="idle" data-title="Gallery · Tantrotsav 5.0 | Amrita Vishwa Vidyapeetham, Chennai" data-desc="Moments from Tantrotsav 5.0's previous edition, the 4th Tantrotsav at Amrita Vishwa Vidyapeetham, Chennai Campus.">
+  <main id="main" class="page page--gallery" data-page="gallery" data-mood="idle" data-title="Gallery · Tantrotsav 5.0 | Amrita Vishwa Vidyapeetham, Chennai" data-desc="Photos from Tantrotsav 4.0, the previous edition at Amrita Vishwa Vidyapeetham, Chennai Campus.">
     <header class="phead">
       <p class="eyebrow rv">04 · Gallery</p>
       <h1 class="h1 rv" style="--d:1">Last year, <span class="dim">4.0</span></h1>
       <div class="phead__row rv" style="--d:2">
-        <p class="bubble bubble--right" data-say="Memories from 4.0 — swipe through!">Memories from 4.0 — swipe through!</p>
+        <p class="bubble bubble--right" data-say="Memories from 4.0. Scroll on down!">Memories from 4.0. Scroll on down!</p>
         <div class="stage" data-guide><img class="stage__poster" src="assets/tantu.webp" width="600" height="720" alt="Tantu, the Tantrotsav mascot" loading="lazy" decoding="async"></div>
       </div>
     </header>
 
-    <div class="gallery__stage rv" style="--d:3" id="gallery-stage" data-gl="gallery" data-drag tabindex="0"
-         role="group" aria-roledescription="carousel" aria-label="Photos from Tantrotsav 4.0 (placeholders for now). Swipe or use the arrow keys."></div>
+    <p class="note note--lead rv">Tantrotsav 4.0 · 18 &amp; 19 February · tap a photo to open it.</p>
 
-    <div class="gallery__still rv" style="--d:3"><div class="ph" style="--sd:0.45s" role="img" aria-label="Photo placeholder: Photo 01"><svg class="ph__icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="9" width="38" height="30" rx="6"/><circle cx="17" cy="20" r="3.4"/><path d="M5 35l11-10 8 8 6-6 13 12"/></svg><span class="ph__label">Photo 01</span></div><div class="ph" style="--sd:0.90s" role="img" aria-label="Photo placeholder: Photo 02"><svg class="ph__icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="9" width="38" height="30" rx="6"/><circle cx="17" cy="20" r="3.4"/><path d="M5 35l11-10 8 8 6-6 13 12"/></svg><span class="ph__label">Photo 02</span></div><div class="ph" style="--sd:1.35s" role="img" aria-label="Photo placeholder: Photo 03"><svg class="ph__icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="9" width="38" height="30" rx="6"/><circle cx="17" cy="20" r="3.4"/><path d="M5 35l11-10 8 8 6-6 13 12"/></svg><span class="ph__label">Photo 03</span></div><div class="ph" style="--sd:1.80s" role="img" aria-label="Photo placeholder: Photo 04"><svg class="ph__icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="9" width="38" height="30" rx="6"/><circle cx="17" cy="20" r="3.4"/><path d="M5 35l11-10 8 8 6-6 13 12"/></svg><span class="ph__label">Photo 04</span></div><div class="ph" style="--sd:2.25s" role="img" aria-label="Photo placeholder: Photo 05"><svg class="ph__icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="9" width="38" height="30" rx="6"/><circle cx="17" cy="20" r="3.4"/><path d="M5 35l11-10 8 8 6-6 13 12"/></svg><span class="ph__label">Photo 05</span></div><div class="ph" style="--sd:2.70s" role="img" aria-label="Photo placeholder: Photo 06"><svg class="ph__icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="9" width="38" height="30" rx="6"/><circle cx="17" cy="20" r="3.4"/><path d="M5 35l11-10 8 8 6-6 13 12"/></svg><span class="ph__label">Photo 06</span></div></div>
+    <ul class="feed" role="list" aria-label="Photos from Tantrotsav 4.0">
+      <li class="shot rv" style="--d:0">
+        <a href="assets/gallery/01-960.webp" data-lb aria-label="Open photo 01 of 10">
+          <span class="pic pic--shot"><img src="assets/gallery/01-480.webp" srcset="assets/gallery/01-480.webp 480w, assets/gallery/01-960.webp 960w" sizes="(min-width:1000px) 330px, (min-width:700px) 440px, 92vw" alt="Tantrotsav 4.0: A winner receiving a prize on stage" loading="lazy" decoding="async"></span>
+          <span class="shot__n">01</span>
+        </a>
+      </li>
+      <li class="shot rv" style="--d:1">
+        <a href="assets/gallery/02-960.webp" data-lb aria-label="Open photo 02 of 10">
+          <span class="pic pic--shot"><img src="assets/gallery/02-480.webp" srcset="assets/gallery/02-480.webp 480w, assets/gallery/02-960.webp 960w" sizes="(min-width:1000px) 330px, (min-width:700px) 440px, 92vw" alt="Tantrotsav 4.0: A participant coding on a laptop" loading="lazy" decoding="async"></span>
+          <span class="shot__n">02</span>
+        </a>
+      </li>
+      <li class="shot rv" style="--d:0">
+        <a href="assets/gallery/03-960.webp" data-lb aria-label="Open photo 03 of 10">
+          <span class="pic pic--shot"><img src="assets/gallery/03-480.webp" srcset="assets/gallery/03-480.webp 480w, assets/gallery/03-960.webp 960w" sizes="(min-width:1000px) 330px, (min-width:700px) 440px, 92vw" alt="Tantrotsav 4.0: A participant with a model aircraft on the ground" loading="lazy" decoding="async"></span>
+          <span class="shot__n">03</span>
+        </a>
+      </li>
+      <li class="shot rv" style="--d:1">
+        <a href="assets/gallery/04-960.webp" data-lb aria-label="Open photo 04 of 10">
+          <span class="pic pic--shot"><img src="assets/gallery/04-480.webp" srcset="assets/gallery/04-480.webp 480w, assets/gallery/04-960.webp 960w" sizes="(min-width:1000px) 330px, (min-width:700px) 440px, 92vw" alt="Tantrotsav 4.0: Winners with their certificates" loading="lazy" decoding="async"></span>
+          <span class="shot__n">04</span>
+        </a>
+      </li>
+      <li class="shot rv" style="--d:0">
+        <a href="assets/gallery/05-960.webp" data-lb aria-label="Open photo 05 of 10">
+          <span class="pic pic--shot"><img src="assets/gallery/05-480.webp" srcset="assets/gallery/05-480.webp 480w, assets/gallery/05-960.webp 960w" sizes="(min-width:1000px) 330px, (min-width:700px) 440px, 92vw" alt="Tantrotsav 4.0: Certificate presentation in front of the event screen" loading="lazy" decoding="async"></span>
+          <span class="shot__n">05</span>
+        </a>
+      </li>
+      <li class="shot rv" style="--d:1">
+        <a href="assets/gallery/06-960.webp" data-lb aria-label="Open photo 06 of 10">
+          <span class="pic pic--shot"><img src="assets/gallery/06-480.webp" srcset="assets/gallery/06-480.webp 480w, assets/gallery/06-960.webp 960w" sizes="(min-width:1000px) 330px, (min-width:700px) 440px, 92vw" alt="Tantrotsav 4.0: Students attending a session" loading="lazy" decoding="async"></span>
+          <span class="shot__n">06</span>
+        </a>
+      </li>
+      <li class="shot rv" style="--d:0">
+        <a href="assets/gallery/07-960.webp" data-lb aria-label="Open photo 07 of 10">
+          <span class="pic pic--shot"><img src="assets/gallery/07-480.webp" srcset="assets/gallery/07-480.webp 480w, assets/gallery/07-960.webp 960w" sizes="(min-width:1000px) 330px, (min-width:700px) 440px, 92vw" alt="Tantrotsav 4.0: A winner receiving a certificate" loading="lazy" decoding="async"></span>
+          <span class="shot__n">07</span>
+        </a>
+      </li>
+      <li class="shot rv" style="--d:1">
+        <a href="assets/gallery/08-960.webp" data-lb aria-label="Open photo 08 of 10">
+          <span class="pic pic--shot"><img src="assets/gallery/08-480.webp" srcset="assets/gallery/08-480.webp 480w, assets/gallery/08-960.webp 960w" sizes="(min-width:1000px) 330px, (min-width:700px) 440px, 92vw" alt="Tantrotsav 4.0: Winners with their certificates and a faculty member" loading="lazy" decoding="async"></span>
+          <span class="shot__n">08</span>
+        </a>
+      </li>
+      <li class="shot rv" style="--d:0">
+        <a href="assets/gallery/09-960.webp" data-lb aria-label="Open photo 09 of 10">
+          <span class="pic pic--shot"><img src="assets/gallery/09-480.webp" srcset="assets/gallery/09-480.webp 480w, assets/gallery/09-960.webp 960w" sizes="(min-width:1000px) 330px, (min-width:700px) 440px, 92vw" alt="Tantrotsav 4.0: A winning team with organisers" loading="lazy" decoding="async"></span>
+          <span class="shot__n">09</span>
+        </a>
+      </li>
+      <li class="shot rv" style="--d:1">
+        <a href="assets/gallery/10-960.webp" data-lb aria-label="Open photo 10 of 10">
+          <span class="pic pic--shot"><img src="assets/gallery/10-480.webp" srcset="assets/gallery/10-480.webp 480w, assets/gallery/10-960.webp 960w" sizes="(min-width:1000px) 330px, (min-width:700px) 440px, 92vw" alt="Tantrotsav 4.0: Organisers at the campus venue" loading="lazy" decoding="async"></span>
+          <span class="shot__n">10</span>
+        </a>
+      </li>
+    </ul>
 
-    <div class="gallery__bar rv" style="--d:4">
-      <button class="round" id="gal-prev" type="button" aria-label="Previous photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <p class="gallery__count" id="gal-count" aria-live="polite">01 <span>/ 09</span></p>
-      <button class="round" id="gal-next" type="button" aria-label="Next photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-    </div>
+    <footer class="foot">
+      <p class="foot__line rv">This may be the end of the page, but it’s the start of the future.</p>
+      <ul class="foot__links rv" style="--d:1">
+        <li><a href="https://www.amrita.edu/campus/chennai/" target="_blank" rel="noopener">Campus website<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></a></li>
+        <li><a href="mailto:tantrotsav@ch.amrita.edu">Email the team<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></a></li>
+        <li><a href="https://maps.app.goo.gl/czGcKGKWR3PbKyCz7" target="_blank" rel="noopener">Find us on the map<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></a></li>
+      </ul>
+      <p class="foot__meta rv" style="--d:2">© 2026 Tantrotsav · Amrita Vishwa Vidyapeetham, Chennai Campus<br>Event facts from the official Tantrotsav site · Stock photos from Unsplash are illustrative · Gallery photos: Tantrotsav 4.0</p>
+    </footer>
   </main>
 
   <nav class="dock" id="dock" style="--i:3" aria-label="Pages">

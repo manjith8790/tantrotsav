@@ -259,6 +259,8 @@ export function createGuide(S, model) {
   api.land = () => { A.squash = 1; A.ripple = 0; };
   api.cheer = () => { A.happy = 2.4; A.jumpV = 4.2; api.on.burst?.(true); };
   api.mood = () => A.mood;
+  // true while anything on him is moving on its own (speaking, laughing, jumping, waving, dropping in) — the scene renders at full rate then, and at a relaxed rate when he is just breathing
+  api.active = () => A.speak > 0 || A.happy > 0 || A.surprise > 0.05 || A.enter < 5 || Math.abs(A.jumpY) > 0.001 || A.squash > 0.01 || A.mood !== 'idle';
 
   const lerpPose = (dt, osc) => {
     const p = POSE[A.mood];
